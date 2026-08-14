@@ -1,0 +1,8 @@
+name: tcp-tool
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pyside6>=6.6
+  - pyserial>=3.5
+  - pytest>=8.0
