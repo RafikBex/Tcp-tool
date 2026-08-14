@@ -8,7 +8,7 @@ def test_main_window_se_construye(qapp):
     titulos = [
         window._tabs.tabText(i) for i in range(window._tabs.count())
     ]
-    assert titulos == ["Serial", "TCP Cliente", "TCP Servidor", "UDP"]
+    assert titulos == ["TCP Cliente", "TCP Servidor", "UDP", "Serial"]
     window.close()
 
 

@@ -14,7 +14,7 @@ class TcpServerWorker(QThread):
     data_received = Signal(str, bytes)  # "ip:puerto" del cliente, datos
     client_connected = Signal(str)
     client_disconnected = Signal(str)
-    started = Signal()
+    listening = Signal()  # evita colisión con QThread.started
     stopped = Signal()
     error_occurred = Signal(str)
 
@@ -45,7 +45,7 @@ class TcpServerWorker(QThread):
 
         self._server = srv
         self._running = True
-        self.started.emit()
+        self.listening.emit()
 
         while self._running:
             with self._lock:

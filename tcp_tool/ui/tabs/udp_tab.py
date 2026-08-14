@@ -1,12 +1,15 @@
 """Pestaña UDP."""
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QGridLayout,
+    QFormLayout,
     QLabel,
     QLineEdit,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
+    QVBoxLayout,
 )
 
 from tcp_tool.ui.tabs.base_tab import BaseConnectionTab
@@ -20,31 +23,38 @@ class UdpTab(BaseConnectionTab):
         super().__init__(parent)
         self._worker: UdpWorker | None = None
 
-        grid = QGridLayout(self)
-        grid.addWidget(QLabel("IP remota:"), 0, 0)
-        self._remote_host_edit = QLineEdit("127.0.0.1")
-        grid.addWidget(self._remote_host_edit, 0, 1)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
-        grid.addWidget(QLabel("Puerto remoto:"), 1, 0)
+        form = QFormLayout()
+        form.setVerticalSpacing(4)
+        form.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint
+        )
+        self._remote_host_edit = QLineEdit("127.0.0.1")
+        form.addRow("IP remota:", self._remote_host_edit)
         self._remote_port_spin = QSpinBox()
         self._remote_port_spin.setRange(1, 65535)
         self._remote_port_spin.setValue(5000)
-        grid.addWidget(self._remote_port_spin, 1, 1)
-
-        grid.addWidget(QLabel("Puerto local:"), 2, 0)
+        form.addRow("Puerto remoto:", self._remote_port_spin)
         self._local_port_spin = QSpinBox()
         self._local_port_spin.setRange(1, 65535)
         self._local_port_spin.setValue(5001)
-        grid.addWidget(self._local_port_spin, 2, 1)
+        form.addRow("Puerto local:", self._local_port_spin)
+        layout.addLayout(form)
+        layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
 
         self._listen_button = QPushButton("Escuchar")
-        self._listen_button.setFixedWidth(110)
+        self._listen_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
         self._listen_button.clicked.connect(self._toggle)
-        grid.addWidget(self._listen_button, 0, 2, 2, 1)
+        layout.addWidget(self._listen_button)
 
         self._status_label = QLabel("Cerrado")
-        grid.addWidget(self._status_label, 0, 3, 2, 1)
-        grid.setColumnStretch(4, 1)
+        layout.addWidget(self._status_label)
+        layout.addStretch(1)
 
     def is_active(self) -> bool:
         return self._worker is not None

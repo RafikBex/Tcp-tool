@@ -1,9 +1,10 @@
-"""Ventana principal: pestañas de conexión arriba, panel terminal abajo."""
+"""Ventana principal: terminal a la izquierda, pestañas de configuración a la derecha."""
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QMainWindow,
-    QSizePolicy,
+    QSplitter,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -15,35 +16,39 @@ from tcp_tool.ui.terminal_panel import TerminalPanel
 
 
 class MainWindow(QMainWindow):
-    """Configuración arriba, terminal compartido abajo."""
+    """Terminal compartido a la izquierda, panel de configuración a la derecha."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("TCP Tool — Terminal de comunicaciones")
-        self.resize(960, 720)
+        self.resize(1100, 720)
 
         central = QWidget()
         self.setCentralWidget(central)
         layout = QVBoxLayout(central)
 
         self._tabs = QTabWidget()
-        self._tabs.setSizePolicy(
-            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
-        )
+        self._tabs.setMaximumWidth(336)
         self._tab_list: list[BaseConnectionTab] = [
-            SerialTab(),
             TcpClientTab(),
             TcpServerTab(),
             UdpTab(),
+            SerialTab(),
         ]
         for title, tab in zip(
-            ("Serial", "TCP Cliente", "TCP Servidor", "UDP"), self._tab_list
+            ("TCP Cliente", "TCP Servidor", "UDP", "Serial"), self._tab_list
         ):
             self._tabs.addTab(tab, title)
-        layout.addWidget(self._tabs)
 
         self._panel = TerminalPanel()
-        layout.addWidget(self._panel, 1)
+
+        self._splitter = QSplitter(Qt.Orientation.Horizontal)
+        self._splitter.addWidget(self._panel)
+        self._splitter.addWidget(self._tabs)
+        self._splitter.setStretchFactor(0, 1)
+        self._splitter.setStretchFactor(1, 0)
+        self._splitter.setSizes([760, 272])
+        layout.addWidget(self._splitter)
 
         for tab in self._tab_list:
             tab.data_received.connect(self._panel.append_received)

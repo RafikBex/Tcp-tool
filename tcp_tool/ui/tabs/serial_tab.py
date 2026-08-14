@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import serial
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QGridLayout,
+    QFormLayout,
+    QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
 )
 from serial.tools import list_ports
 
@@ -40,56 +44,67 @@ class SerialTab(BaseConnectionTab):
         super().__init__(parent)
         self._worker: SerialWorker | None = None
 
-        grid = QGridLayout(self)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
-        grid.addWidget(QLabel("Puerto:"), 0, 0)
+        form = QFormLayout()
+        form.setVerticalSpacing(4)
+        form.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint
+        )
+
+        port_row = QHBoxLayout()
+        port_row.setSpacing(4)
         self._port_combo = QComboBox()
-        self._port_combo.setMinimumWidth(260)
-        grid.addWidget(self._port_combo, 0, 1)
+        port_row.addWidget(self._port_combo)
         self._refresh_button = QPushButton("Actualizar")
         self._refresh_button.clicked.connect(self._refresh_ports)
-        grid.addWidget(self._refresh_button, 0, 2)
+        port_row.addWidget(self._refresh_button)
+        form.addRow("Puerto:", port_row)
 
-        grid.addWidget(QLabel("Baudios:"), 1, 0)
         self._baud_combo = QComboBox()
         self._baud_combo.setEditable(True)
         self._baud_combo.addItems(_BAUDRATES)
         self._baud_combo.setCurrentText("9600")
-        grid.addWidget(self._baud_combo, 1, 1)
+        form.addRow("Baudios:", self._baud_combo)
 
-        grid.addWidget(QLabel("Bits de datos:"), 2, 0)
         self._data_bits_combo = QComboBox()
         self._data_bits_combo.addItems(_DATA_BITS.keys())
-        grid.addWidget(self._data_bits_combo, 2, 1)
+        form.addRow("Bits de datos:", self._data_bits_combo)
 
-        grid.addWidget(QLabel("Paridad:"), 3, 0)
         self._parity_combo = QComboBox()
         self._parity_combo.addItems(_PARITIES.keys())
-        grid.addWidget(self._parity_combo, 3, 1)
+        form.addRow("Paridad:", self._parity_combo)
 
-        grid.addWidget(QLabel("Bits de parada:"), 4, 0)
         self._stop_bits_combo = QComboBox()
         self._stop_bits_combo.addItems(_STOP_BITS.keys())
-        grid.addWidget(self._stop_bits_combo, 4, 1)
+        form.addRow("Bits de parada:", self._stop_bits_combo)
 
-        grid.addWidget(QLabel("Control de flujo:"), 5, 0)
         self._flow_combo = QComboBox()
         self._flow_combo.addItems(_FLOW.keys())
-        grid.addWidget(self._flow_combo, 5, 1)
+        form.addRow("Control de flujo:", self._flow_combo)
+        layout.addLayout(form)
+        layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
 
+        signals = QHBoxLayout()
+        signals.setSpacing(4)
         self._dtr_check = QCheckBox("DTR")
         self._rts_check = QCheckBox("RTS")
-        grid.addWidget(self._dtr_check, 0, 3)
-        grid.addWidget(self._rts_check, 1, 3)
+        signals.addWidget(self._dtr_check)
+        signals.addWidget(self._rts_check)
+        layout.addLayout(signals)
 
         self._open_button = QPushButton("Abrir")
-        self._open_button.setFixedWidth(110)
+        self._open_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
         self._open_button.clicked.connect(self._toggle)
-        grid.addWidget(self._open_button, 0, 4, 2, 1)
+        layout.addWidget(self._open_button)
 
         self._status_label = QLabel("Cerrado")
-        grid.addWidget(self._status_label, 2, 3, 1, 2)
-        grid.setColumnStretch(5, 1)
+        layout.addWidget(self._status_label)
+        layout.addStretch(1)
 
         self._refresh_ports()
 

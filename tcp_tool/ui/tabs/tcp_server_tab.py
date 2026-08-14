@@ -1,14 +1,17 @@
 """Pestaña de servidor TCP."""
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
-    QGridLayout,
+    QFormLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
+    QVBoxLayout,
 )
 
 from tcp_tool.ui.tabs.base_tab import BaseConnectionTab
@@ -24,39 +27,52 @@ class TcpServerTab(BaseConnectionTab):
         super().__init__(parent)
         self._worker: TcpServerWorker | None = None
 
-        grid = QGridLayout(self)
-        grid.addWidget(QLabel("IP de escucha:"), 0, 0)
-        self._host_edit = QLineEdit("0.0.0.0")
-        grid.addWidget(self._host_edit, 0, 1)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
 
-        grid.addWidget(QLabel("Puerto:"), 1, 0)
+        form = QFormLayout()
+        form.setVerticalSpacing(4)
+        form.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint
+        )
+        self._host_edit = QLineEdit("0.0.0.0")
+        form.addRow("IP de escucha:", self._host_edit)
         self._port_spin = QSpinBox()
         self._port_spin.setRange(1, 65535)
         self._port_spin.setValue(5000)
-        grid.addWidget(self._port_spin, 1, 1)
+        form.addRow("Puerto:", self._port_spin)
+        layout.addLayout(form)
+        layout.setAlignment(Qt.AlignmentFlag.AlignLeft)
 
         self._listen_button = QPushButton("Escuchar")
-        self._listen_button.setFixedWidth(110)
+        self._listen_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
         self._listen_button.clicked.connect(self._toggle)
-        grid.addWidget(self._listen_button, 0, 2, 2, 1)
+        layout.addWidget(self._listen_button)
 
         self._status_label = QLabel("Detenido")
-        grid.addWidget(self._status_label, 0, 3, 2, 1)
-        grid.setColumnStretch(4, 1)
+        layout.addWidget(self._status_label)
 
-        grid.addWidget(QLabel("Clientes:"), 2, 0)
+        layout.addWidget(QLabel("Clientes:"))
         self._clients_list = QListWidget()
         self._clients_list.setMaximumHeight(80)
-        grid.addWidget(self._clients_list, 2, 1, 1, 2)
+        layout.addWidget(self._clients_list)
 
-        grid.addWidget(QLabel("Enviar a:"), 3, 0)
+        layout.addWidget(QLabel("Enviar a:"))
         self._target_combo = QComboBox()
         self._target_combo.addItem(_ALL_CLIENTS, None)
-        grid.addWidget(self._target_combo, 3, 1)
+        layout.addWidget(self._target_combo)
+
         self._kick_button = QPushButton("Desconectar cliente")
+        self._kick_button.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
         self._kick_button.setEnabled(False)
         self._kick_button.clicked.connect(self._kick_selected)
-        grid.addWidget(self._kick_button, 3, 2)
+        layout.addWidget(self._kick_button)
+        layout.addStretch(1)
 
     def is_active(self) -> bool:
         return self._worker is not None
@@ -89,7 +105,7 @@ class TcpServerTab(BaseConnectionTab):
         self._worker.data_received.connect(self._on_client_data)
         self._worker.client_connected.connect(self._on_client_connected)
         self._worker.client_disconnected.connect(self._on_client_disconnected)
-        self._worker.started.connect(self._on_started)
+        self._worker.listening.connect(self._on_started)
         self._worker.stopped.connect(self._on_stopped)
         self._worker.error_occurred.connect(self._on_error)
         self._set_config_enabled(False)

@@ -25,7 +25,7 @@ def tcp_pair(qapp):
     server = TcpServerWorker("127.0.0.1", port)
     client = None
     try:
-        started = QSignalSpy(server.started)
+        started = QSignalSpy(server.listening)
         server.start()
         assert wait_until(lambda: started.count() > 0), "el servidor no arrancó"
 
